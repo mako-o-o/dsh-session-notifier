@@ -1,5 +1,5 @@
 /**
- * Host half of @local/dsh-session-notifier.
+ * Host half of @makooo/dsh-session-notifier.
  *
  * Observes durable session events, applies the notification policy (per-kind
  * switches, quiet hours, dedupe windows, sub-agent classification), and queues

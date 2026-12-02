@@ -1,8 +1,18 @@
-# @local/dsh-session-notifier
+# @makooo/dsh-session-notifier
+
+Desktop notifications for DeepSeek Harness sessions: replies, turn completion, session end, approvals, questions, errors and subagent completion — with click-to-session, per-event switches, quiet hours, a privacy switch and a Web Audio tone per event type.
 
 DSH 会话系统通知插件。监听会话事件并弹浏览器系统通知；最小化浏览器或切到其他网页时仍可收到。控制入口在**会话标题栏右上角**（排在主题切换器左侧），点开是可视化设置面板。
 
 功能参考了 [`bitterSmilezzz/dsh-notify`](https://github.com/bitterSmilezzz/dsh-notify)（MIT）的成熟做法，按本插件「Host 判定 + Client 呈现」的结构重新实现。
+
+## 安装
+
+```sh
+dsh plugin --profile web add @makooo/dsh-session-notifier
+```
+
+或在 **Plugins → Add plugin** 里填包名安装。安装后刷新页面即可，无需重启。首次使用点铃铛，把「系统通知」打开并允许浏览器通知权限。
 
 ## 功能
 

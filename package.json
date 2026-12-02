@@ -1,9 +1,31 @@
 {
-  "name": "@local/dsh-session-notifier",
+  "name": "@makooo/dsh-session-notifier",
   "version": "1.0.0",
-  "private": true,
   "type": "module",
-  "description": "DSH session system notifications: get OS notifications for assistant replies, approvals, questions and completion states while the browser is minimized or on another page.",
+  "description": "Desktop notifications for DeepSeek Harness sessions: replies, turn completion, session end, approvals, questions, errors and subagent completion — with click-to-session, per-event switches, quiet hours, a privacy switch and a Web Audio tone per event type. DSH 会话桌面通知。",
+  "keywords": [
+    "deepseek-harness",
+    "deepseek",
+    "dsh",
+    "dsh-plugin",
+    "desktop-notification",
+    "notification",
+    "notify",
+    "web-notification"
+  ],
+  "license": "MIT",
+  "author": "makooo",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mako-o-o/dsh-session-notifier.git"
+  },
+  "bugs": {
+    "url": "https://github.com/mako-o-o/dsh-session-notifier/issues"
+  },
+  "homepage": "https://github.com/mako-o-o/dsh-session-notifier#readme",
+  "engines": {
+    "node": ">=22.19.0"
+  },
   "exports": {
     ".": "./index.js",
     "./client": "./client.js",
@@ -20,7 +42,10 @@
     "README.md",
     "LICENSE"
   ],
-  "license": "MIT",
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org/",
+    "access": "public"
+  },
   "dsh": {
     "bundle": {
       "patch": "./cordis.patch.yml"

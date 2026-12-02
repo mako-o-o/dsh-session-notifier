@@ -1,5 +1,5 @@
 /**
- * Client half of @local/dsh-session-notifier.
+ * Client half of @makooo/dsh-session-notifier.
  *
  * Subscribes to the Host SSE channel, composes localized text, plays a
  * synthesized tone per event class, and raises the browser system notification.
@@ -16,7 +16,7 @@
  */
 
 window.__ModuleLoader__.load({
-  id: '@local/dsh-session-notifier',
+  id: '@makooo/dsh-session-notifier',
   factory(require) {
     const React = require('react');
     const h = React.createElement;
@@ -1047,7 +1047,7 @@ window.__ModuleLoader__.load({
         // prepends into the same utilities row.
         ctx.slots.inject('conversation.session.header.utilities', () => ctx.slots.register({
           name: 'conversation.session.header.utilities',
-          id: '@local/dsh-session-notifier',
+          id: '@makooo/dsh-session-notifier',
           order: 0,
         }, NotifierButton));
 
@@ -1067,7 +1067,7 @@ window.__ModuleLoader__.load({
             try { void audioContext.close(); } catch { /* ignore */ }
             audioContext = null;
           }
-        }, '@local/dsh-session-notifier client cleanup');
+        }, '@makooo/dsh-session-notifier client cleanup');
       },
     };
   },

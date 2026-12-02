@@ -4,7 +4,7 @@
 # system notification. Every field here is also editable from the bell panel.
 - insert:
     - id: dsh-session-notifier
-      name: '@local/dsh-session-notifier'
+      name: '@makooo/dsh-session-notifier'
       config:
         enabled: true
         notifyAssistant: true
