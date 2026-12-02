@@ -1,6 +1,6 @@
 {
   "name": "@makooo/dsh-session-notifier",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "type": "module",
   "description": "Desktop notifications for DeepSeek Harness sessions: replies, turn completion, session end, approvals, questions, errors and subagent completion — with click-to-session, per-event switches, quiet hours, a privacy switch and a Web Audio tone per event type. DSH 会话桌面通知。",
   "keywords": [
@@ -53,7 +53,9 @@
     "client": {
       "platform": "web",
       "immediately": true,
-      "inject": ["@deepseek-ai/dsh-client-ui-conversation"]
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-conversation"
+      ]
     }
   }
 }
