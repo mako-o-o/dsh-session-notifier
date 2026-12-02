@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Session notifier",
+    "description": "Raises browser system notifications for DSH session replies, turn completion, session end, pending approvals and questions, errors and subagent completion, with per-event tones, quiet hours and a privacy switch. A bell in the session header opens the settings, so alerts still arrive while the browser is minimized or on another page."
+  }
+}

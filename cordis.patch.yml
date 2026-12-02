@@ -1,0 +1,25 @@
+# dsh-session-notifier: session status notifications via browser system notifications.
+# Host half applies the policy (switches, quiet hours, dedupe, sub-agent
+# classification); the Client half composes text, plays the tone and raises the
+# system notification. Every field here is also editable from the bell panel.
+- insert:
+    - id: dsh-session-notifier
+      name: '@local/dsh-session-notifier'
+      config:
+        enabled: true
+        notifyAssistant: true
+        notifyTurn: true
+        notifySessionDone: true
+        notifyApproval: true
+        notifyQuestion: true
+        notifyError: true
+        notifySubagent: false
+        notifyIdle: false
+        sound: true
+        summary: true
+        quietHours: false
+        quietStart: '22:00'
+        quietEnd: '08:00'
+        notifyOnlyWhenHidden: true
+        dedupeWindowMs: 5000
+        maxBodyChars: 96
