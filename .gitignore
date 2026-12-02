@@ -14,6 +14,10 @@ lib/
 *.log
 *.tmp
 .draft-*
+# Scratch captures — screenshots.json reads assets/, so real shots stay
+# committed; these are the throwaway frames taken while setting one up.
+assets/_scratch-*
+assets/*.sketch.*
 
 # Editor / OS
 .vscode/

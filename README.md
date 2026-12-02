@@ -69,3 +69,13 @@ dsh plugin --profile web add @makooo/dsh-session-notifier
 - `GET  /dsh-session-notifier/config` — 读设置与取值范围
 - `POST /dsh-session-notifier/config` — 写设置（白名单键，数值越界钳制，未知键 400）
 - `GET  /dsh-session-notifier/ping` — 存活探测
+
+## 仓库内其它文件
+
+- `screenshots.json` — 市场详情页的截图声明（1–8 张，路径相对本文件）。**由市场从 GitHub 拉取，不进 npm 包**（`files` 白名单已排除）。
+- `assets/README.md` — 要拍哪三张图、怎么拍、以及为什么缺图时宁可删掉这个声明。
+- `scripts/validate-screenshots.mjs` — 按 registry 规则自查截图声明（数量、位图扩展名、不能跳出目录、不能第三方图床）：
+
+  ```sh
+  node scripts/validate-screenshots.mjs .
+  ```
