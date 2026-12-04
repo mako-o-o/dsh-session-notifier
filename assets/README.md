@@ -1,83 +1,57 @@
-# Screenshot placeholders
+# Screenshots
 
-The three files `screenshots.json` names do not exist yet. **Capture them
-before the next publish**, or the market card shows three broken images.
+All three files `screenshots.json` names are present. They were captured from
+the running plugin, not mocked up.
 
-## Why this matters
+| File | Shows |
+|---|---|
+| `screenshot-1-bell.png` | The session header, cropped to the right side: the notification bell sits **left of the theme switcher** |
+| `screenshot-2-panel.png` | The settings panel open — permission row, per-event switches, quiet hours, test button |
+| `screenshot-3-notification.png` | A real Windows banner raised by the panel's **发送测试通知** button |
 
-`screenshots.json` is read from the repo, so declaring it activates the
-screenshots immediately. While the files are missing:
+## How shot 3 was produced
 
-- the market's detail view requests a 404 from `raw.githubusercontent.com`
-- the card looks broken, which is worse than declaring nothing — with no
-  `screenshots.json` the market falls back to extracting images from the
-  README
+It is a real OS toast, not a drawing. The panel's own button was clicked in a
+headed Chrome on the live GUI, then the banner was captured from the screen and
+cropped to the toast alone.
 
-So this is a *skeleton*, not a shippable state. Either capture the three shots
-below, or delete `screenshots.json` until you have them.
+That matters because it goes through `sendTestNotification()` — the same path a
+user takes — so the banner shows the shipping copy:
 
-## What to capture
+```
+DSH 会话通知测试
+如果你看到这条通知，说明通知链路正常（<time>）
+```
 
-| File | Shot | Why it earns the slot |
-|---|---|---|
-| `assets/screenshot-1-bell.png` | The session header, cropped to show the bell sitting **left of the theme switcher** | Proves the control exists and where it lives — the thing users ask first |
-| `assets/screenshot-2-panel.png` | The settings panel open: the enable row, the event switches, quiet hours, the test button | The feature surface in one frame |
-| `assets/screenshot-3-notification.png` | An actual system notification on screen, browser minimized or another tab focused | The payoff — this is what the plugin is for |
+`127.0.0.1:3080` under it is Chrome attributing the notification to the origin.
+The banner is **not** sticky for the test, by design: only approvals and
+questions use `requireInteraction`.
 
-## How
+Re-capturing it needs a window (Windows toasts do not render headlessly) and a
+fresh permission grant, so it is a manual step, not part of CI.
 
-Captured from the running GUI at `http://127.0.0.1:3080` (refresh the page
-first, it must be serving the current client bundle).
+## Rules the registry enforces
 
-1. Open a session so the header renders.
-2. Shot 1: crop to the header's right side. Keep it readable at small size.
-3. Shot 2: click the bell, then capture the panel. Use a session with a
-   plausible name — a real one reads better than `测试`.
-4. Shot 3: minimize the window (or switch to another tab), then trigger
-   the panel's **发送测试通知** button. The OS banner needs a real notification,
-   so this one has to be taken from the desktop, not from a headless capture.
-
-## Rules from the registry
-
-- 1–8 images; three is deliberate (control, settings, outcome).
-- **Raster only** — png/jpg/jpeg/webp. The bundle icon is SVG, which is fine
-  for the plugin row but is *refused* as a storefront tile.
+- 1–8 images; three is deliberate — control, settings, outcome.
+- **Raster only** (png/jpg/jpeg/webp). The bundle icon is SVG, which is fine for
+  the plugin row but refused as a storefront tile.
 - Paths are relative to `screenshots.json` and may not leave the plugin
   directory (no leading `/`, no `..`).
-- Images live in *this* repo, so swapping one later needs only a push here —
-  no registry PR, no waiting on a maintainer.
 - Absolute URLs would also be accepted, but only GitHub-hosted `https`
   (`raw.githubusercontent.com`, `user-images.githubusercontent.com`,
-  `camo.githubusercontent.com`, `github.com` attachments). Third-party image
-  hosts are rejected for user-privacy reasons. Relative paths are the better
-  default: a rename breaks visibly in your own repo instead of rotting
-  silently — 41 of the registry's 773 published screenshots are 404s for
-  exactly that reason.
+  `camo.githubusercontent.com`, `github.com` attachments). Third-party hosts are
+  rejected for user-privacy reasons. Relative paths are the better default: a
+  rename breaks visibly in this repo instead of rotting silently.
+- Images live here, so swapping one later needs only a push to this repo — no
+  registry PR, no waiting on a maintainer.
 
-## Order
-
-The array order is the display order. Current order follows the story:
-*where is it* → *what can I configure* → *what does it do for me*. If a
-better narrative emerges once the actual shots exist, reorder freely — this
-is one of the few things you control outright.
-
-`{"screenshots": [...]}` with a named field works identically if you prefer it.
-
-## After adding the images
+Check the declaration with:
 
 ```sh
-# screenshots are published from the repo, not from npm, but keep the
-# tarball honest if you ever ship them there too
-npm pack --dry-run
+node scripts/validate-screenshots.mjs .
 ```
 
-Then publish a patch version so npm and the repo stay in step:
+## Ordering
 
-```sh
-npm version patch --no-git-tag-version
-npm publish --registry https://registry.npmjs.org
-```
-
-**Do not** add `assets/` to the manifest's `files` unless the images are meant
-to ship inside the npm tarball. Screenshots are fetched from GitHub, so they
-do not need to be in the package — shipping them only inflates the download.
+Array order is display order: *where is it* → *what can I configure* → *what does
+it do for me*. If a better narrative emerges, reorder freely.
