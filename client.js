@@ -1043,13 +1043,41 @@ window.__ModuleLoader__.load({
         connect();
         void fetchConfig();
 
-        // Order 0 puts this control left of the theme switcher the bloom theme
-        // prepends into the same utilities row.
+        // `order` only ranks registrations inside this slot; it cannot outrank
+        // a theme that prepends straight into the utilities row. Measured on a
+        // live host: bloom's switcher landed at x=1361 and this control at
+        // x=1452, i.e. to its right. So register with the lowest order and then
+        // move the element to sit before any `.dsh-bloom-switcher` sibling.
         ctx.slots.inject('conversation.session.header.utilities', () => ctx.slots.register({
           name: 'conversation.session.header.utilities',
           id: '@makooo/dsh-session-notifier',
-          order: 0,
+          order: -1000,
         }, NotifierButton));
+
+        const placeBeforeThemeSwitcher = () => {
+          if (typeof document === 'undefined') return;
+          const utilities = document.querySelector('[class*="_headerUtilities"]');
+          if (!utilities) return;
+          const switcher = utilities.querySelector('.dsh-bloom-switcher');
+          if (!switcher) return;
+          // Find our wrapper: the bell button's parent inside this row.
+          const bell = utilities.querySelector("button[aria-label*='会话通知']");
+          const mine = bell && bell.parentElement;
+          if (!mine || mine === switcher) return;
+          if (mine.compareDocumentPosition(switcher) & Node.DOCUMENT_POSITION_PRECEDING) {
+            utilities.insertBefore(mine, switcher);
+          }
+        };
+
+        // Re-run whenever the row's contents change: a theme may install its
+        // switcher after us, and a session switch rebuilds the header.
+        ctx.effect(() => {
+          if (typeof MutationObserver === 'undefined' || typeof document === 'undefined') return () => {};
+          placeBeforeThemeSwitcher();
+          const observer = new MutationObserver(() => placeBeforeThemeSwitcher());
+          observer.observe(document.body, { childList: true, subtree: true });
+          return () => observer.disconnect();
+        }, 'dsh-session-notifier: header placement');
 
         ctx.effect(() => () => {
           stopped = true;
