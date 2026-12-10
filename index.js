@@ -63,6 +63,18 @@ const ALIASES = Object.freeze({ notifyTurnEnd: 'notifyTurn' });
 /** Blocking notices ask the user to act; they are never suppressed by quiet hours. */
 const BLOCKING_KINDS = Object.freeze(['approval', 'question']);
 
+/**
+ * Same-session guards for facts that arrive through more than one event.
+ *
+ * A question reaches this plugin twice (the tool call and the question request)
+ * and a failure can reach it twice (the turn ending in error and the session
+ * error event). Their dedupe keys are built from different fields, so the
+ * general window cannot collapse them. The windows below are far shorter than
+ * the time a person needs to answer or to trigger a genuinely new failure, so
+ * they remove the duplicate without hiding a real second request.
+ */
+const KIND_GUARD_MS = Object.freeze({ approval: 1200, question: 1200, error: 2500 });
+
 function textOf(content) {
   if (typeof content === 'string') return content;
   if (!Array.isArray(content)) return '';
@@ -148,6 +160,8 @@ export function apply(ctx, rawConfig) {
   const events = [];
   /** kind+session -> last emission time, for the generic dedupe window. */
   const seen = new Map();
+  /** kind+session -> last emission time, for the duplicate-source guards. */
+  const guardSeen = new Map();
   /** per-session last turn notice, so a reply plus its turn end stay one notice. */
   const repliedSessions = new Map();
   /** sessionId -> { label, subagent }, retained after the row disappears. */
@@ -235,6 +249,20 @@ export function apply(ctx, rawConfig) {
     if (quietNow(kind)) return;
 
     const now = Date.now();
+
+    const guardMs = KIND_GUARD_MS[kind];
+    if (guardMs !== undefined) {
+      const guardKey = `${kind}:${sessionId}`;
+      const at = guardSeen.get(guardKey);
+      if (typeof at === 'number' && now - at < guardMs) return;
+      guardSeen.set(guardKey, now);
+      if (guardSeen.size > 200) {
+        for (const [key, stamp] of guardSeen) {
+          if (now - stamp > 10000) guardSeen.delete(key);
+        }
+      }
+    }
+
     const dedupeKey = notice.dedupeKey || `${kind}:${sessionId}`;
     const previous = seen.get(dedupeKey);
     if (typeof previous === 'number' && now - previous < Number(config.dedupeWindowMs || 0)) return;
@@ -296,18 +324,10 @@ export function apply(ctx, rawConfig) {
         });
         return;
       }
-      case 'tool/call': {
-        const data = event.data || {};
-        if (data.name !== 'ask_user_question' && data.name !== 'dsh-user-questions/ask') return;
-        enqueue({
-          kind: 'question',
-          sessionId,
-          label: titleOf(session),
-          detail: { question: '' },
-          dedupeKey: `question:${sessionId}:${String(data.callId ?? '')}`,
-        });
-        return;
-      }
+      // A question is announced by `user-questions/request` below, which fires
+      // while the prompt is actually waiting and carries the question text and
+      // header. The `tool/call` for the same ask used to enqueue here too, with
+      // a different dedupe key, so one prompt produced two banners at once.
       default:
         return;
     }
