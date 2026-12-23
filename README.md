@@ -16,6 +16,8 @@ dsh plugin --profile web add @makooo/dsh-session-notifier
 
 装完**刷新一次页面**就生效，不用重启。首次使用点一下铃铛，把面板顶部的「系统通知」打开，浏览器会要一次通知权限，允许即可。
 
+**DSH Desktop（桌面端）** 也支持：在桌面端的 **插件 → 添加插件** 里填包名安装（或让桌面端自带的 dsh 命令执行 `dsh plugin --profile desktop add @makooo/dsh-session-notifier`），然后重启桌面端。桌面端的页面跑在 `dsh-app://app/` 下，通知由 Electron 发出（桌面端对通知权限一律放行，不会弹浏览器那种授权框）。Windows 上点通知会先把桌面窗口叫到前台再切到对应会话——由宿主里的 `raise-window.ps1` 完成；macOS / Linux 桌面端目前只切会话，窗口需要自己叫出来。
+
 > 旧版本地安装（`@local/...`）已被本包取代，升级时不必手动清，重新安装会覆盖。
 
 ## 它能做什么
@@ -38,7 +40,7 @@ dsh plugin --profile web add @makooo/dsh-session-notifier
 
 **一次提问只弹一条**。DSH 会把同一个提问表达两次（`ask_user_question` 的 `tool/call`，以及真正开始等你回答时的 `user-questions/request`），两条事件的字段不同、去重键也拼不到一起，早期版本因此会同时弹两张一模一样的卡。现在提问只由后者发出（它带着问题正文和标题），并且对提问、审批、出错各有一道「同会话短窗口」闸门（1.2s / 1.2s / 2.5s），挡住任何重复来源。窗口远短于人回答问题或再次出错所需的时间，不会吞掉真正的新请求。
 
-**点通知回到会话**。聚焦窗口并在 App 内切到对应会话；导航入口不可用时只聚焦不跳转，不报错。
+**点通知回到会话**。聚焦窗口并在 App 内切到对应会话；导航入口不可用时只聚焦不跳转，不报错。在 DSH Desktop 里，渲染进程的 `window.focus()` 抬不动原生窗口，所以页面会 POST `/dsh-session-notifier/raise`，由宿主把 Electron 主进程的窗口恢复 / 置前（Windows）。
 
 **跟着界面语言走**。中文界面出中文文案，英文界面出英文；Host 只发结构化事实，文案由浏览器端拼。
 
@@ -47,7 +49,8 @@ dsh plugin --profile web add @makooo/dsh-session-notifier
 ## 限制
 
 - 需要浏览器通知权限。首次点铃铛打开面板，把「系统通知」打开并允许。
-- 浏览器得一直开着。完全退出浏览器就收不到了——通知是靠页面发出的。
+- 页面得一直活着。完全退出浏览器 / 桌面端就收不到了——通知是靠页面发出的（桌面端关窗口只是隐藏到托盘，仍能收到）。
+- 桌面端「点通知抬窗」目前只实现了 Windows：宿主调用 `raise-window.ps1` 恢复并置前 Electron 主窗口。macOS / Linux 桌面端仍只切会话，窗口要自己用 Dock / 任务栏叫出来。
 - 通知的署名是宿主 App（`DeepSeek Harness`），不是插件。在系统「通知」设置里把那个来源关掉，插件也会静默不弹。
 - 同时开着多个客户端会各弹一次。去重是客户端本地的，跨客户端没有仲裁。
 - 通道与 DSH Web GUI 同源，跨机访问不适用。

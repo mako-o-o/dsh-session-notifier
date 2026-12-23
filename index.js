@@ -10,8 +10,76 @@
  * tabs, minimized windows and tab switches.
  */
 
+import { spawn } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
+
 const CHANNEL = '/dsh-session-notifier';
 const MAX_EVENTS = 200;
+/** Windows helper that raises the DSH Desktop main window (see raise-window.ps1). */
+const RAISE_SCRIPT = fileURLToPath(new URL('./raise-window.ps1', import.meta.url));
+
+/**
+ * Whether this Host runs inside the DSH Desktop application.
+ *
+ * Desktop launches the profile runner through Electron's RunAsNode mode, so
+ * `process.versions.electron` is set; the npm CLI (`dsh web`) has no Electron.
+ */
+function isDesktopHost() {
+  return process.versions.electron !== undefined || process.env.DSH_PROFILE === 'desktop';
+}
+
+let raisingWindow = false;
+
+/**
+ * Bring the DSH Desktop window to the foreground.
+ *
+ * The Desktop page lives on `dsh-app://app/` inside Electron. There
+ * `window.focus()` only touches the renderer object: a minimized, tray-hidden
+ * or covered window stays where it is, and the Desktop preload exposes no
+ * focus API. The Host is a child of the Electron main process, so on Windows
+ * it can ask the OS to restore and foreground that process's window through
+ * `raise-window.ps1`. Every other environment answers `ok: false` and the
+ * page keeps its old `window.focus()` behaviour.
+ * @returns {Promise<{ ok: boolean, reason?: string }>}
+ */
+function raiseDesktopWindow() {
+  if (!isDesktopHost()) return Promise.resolve({ ok: false, reason: 'not-desktop' });
+  if (process.platform !== 'win32') return Promise.resolve({ ok: false, reason: 'unsupported-platform' });
+  if (raisingWindow) return Promise.resolve({ ok: false, reason: 'busy' });
+  raisingWindow = true;
+  return new Promise((resolve) => {
+    let out = '';
+    let settled = false;
+    const finish = (value) => {
+      if (settled) return;
+      settled = true;
+      raisingWindow = false;
+      resolve(value);
+    };
+    let child;
+    try {
+      child = spawn('powershell.exe', [
+        '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass',
+        '-File', RAISE_SCRIPT, '-ProcessId', String(process.ppid),
+      ], { windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] });
+    } catch {
+      finish({ ok: false, reason: 'spawn-failed' });
+      return;
+    }
+    try { child.stdout.setEncoding('utf8'); } catch { /* the close handler still reports */ }
+    child.stdout.on('data', (chunk) => { out += chunk; });
+    const timer = setTimeout(() => {
+      try { child.kill(); } catch { /* ignore */ }
+      finish({ ok: false, reason: 'timeout' });
+    }, 10000);
+    child.on('error', () => { clearTimeout(timer); finish({ ok: false, reason: 'spawn-failed' }); });
+    child.on('close', () => {
+      clearTimeout(timer);
+      const ok = /(?:^|\r?\n)FOCUSED=1\s*$/.test(out);
+      finish(ok ? { ok: true } : { ok: false, reason: 'not-focused' });
+    });
+  });
+}
 
 const DEFAULTS = Object.freeze({
   enabled: true,
@@ -607,6 +675,10 @@ export function apply(ctx, rawConfig) {
           void persist(patch);
           return;
         }
+      }
+      if (req.method === 'POST' && pathname === `${CHANNEL}/raise`) {
+        replyJson(res, 200, await raiseDesktopWindow());
+        return;
       }
       res.writeHead(404);
       res.end('not found');

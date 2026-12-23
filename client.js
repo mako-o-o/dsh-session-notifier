@@ -355,8 +355,34 @@ window.__ModuleLoader__.load({
 
     let openSession = null;
 
-    function focusSession(sessionId) {
+    /**
+     * Ask the Desktop shell to bring its native window to the front.
+     *
+     * Electron's renderer `window.focus()` only touches the page object: a
+     * minimized, tray-hidden or covered window stays where it is. On the DSH
+     * Desktop page (`dsh-app://app/`) the Host is asked to raise the window
+     * instead (Windows: its PowerShell helper activates the Electron process's
+     * window). A shell that exposes its own bridge is used first; plain
+     * browsers keep the old `window.focus()` path.
+     */
+    function raiseWindow() {
       try { window.focus(); } catch { /* ignore */ }
+      try {
+        const bridge = window.dshDesktop && window.dshDesktop.window;
+        if (bridge && typeof bridge.focus === 'function') {
+          bridge.focus();
+          return;
+        }
+      } catch { /* ignore */ }
+      try {
+        if (typeof location !== 'undefined' && location.protocol === 'dsh-app:') {
+          void fetch(`${CHANNEL}/raise`, { method: 'POST', credentials: 'same-origin' }).catch(() => {});
+        }
+      } catch { /* ignore */ }
+    }
+
+    function focusSession(sessionId) {
+      raiseWindow();
       if (!sessionId || typeof openSession !== 'function') return false;
       try {
         openSession(sessionId);
@@ -427,7 +453,7 @@ window.__ModuleLoader__.load({
         release(infoLive, sessionId, notification);
         release(blockingLive, sessionId, notification);
         if (!focusSession(sessionId)) {
-          try { window.focus(); } catch { /* ignore */ }
+          raiseWindow();
         }
         try { notification.close(); } catch { /* ignore */ }
       };
@@ -467,7 +493,7 @@ window.__ModuleLoader__.load({
       try {
         const notification = new Notification(t.titleTest, options);
         notification.onclick = () => {
-          try { window.focus(); } catch { /* ignore */ }
+          raiseWindow();
         };
       } catch {
         setShared({ status: '通知发送失败' });
