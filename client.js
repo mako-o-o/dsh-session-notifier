@@ -716,6 +716,11 @@ window.__ModuleLoader__.load({
       },
     };
 
+    // Mirrors the host's own switch: off track is a visible border tone, the
+    // checked track is the brand fill, and the thumb switches between the
+    // on-label foreground and --dsw-alias-switch-thumb. That last pair matters
+    // in dark mode, where the brand fill is near white: a white thumb on it
+    // would be invisible. (--dsw-alias-surface-primary does not exist.)
     function Switch({ checked, onChange, label }) {
       return h('button', {
         type: 'button',
@@ -724,28 +729,32 @@ window.__ModuleLoader__.load({
         'aria-label': label,
         onClick: () => onChange(!checked),
         style: {
+          boxSizing: 'border-box',
           position: 'relative',
           flex: 'none',
-          width: '34px',
-          height: '18px',
-          padding: 0,
+          width: '36px',
+          height: '20px',
+          padding: '2px',
           border: 'none',
           borderRadius: '999px',
           cursor: 'pointer',
-          background: checked ? 'var(--dsw-alias-brand-primary, #5b8def)' : 'var(--dsw-alias-border-l2)',
+          background: checked
+            ? 'var(--dsw-alias-brand-primary, #5b8def)'
+            : 'var(--dsw-alias-border-l3, rgba(127,127,127,.35))',
           transition: 'background .15s ease',
         },
       }, h('span', {
         'aria-hidden': 'true',
         style: {
-          position: 'absolute',
-          top: '2px',
-          left: checked ? '18px' : '2px',
-          width: '14px',
-          height: '14px',
-          borderRadius: '999px',
-          background: 'var(--dsw-alias-surface-primary, #fff)',
-          transition: 'left .15s ease',
+          display: 'block',
+          width: '16px',
+          height: '16px',
+          borderRadius: '50%',
+          background: checked
+            ? 'var(--dsw-alias-label-primary-foreground, #fff)'
+            : 'var(--dsw-alias-switch-thumb, #8b8b8b)',
+          transition: 'transform .12s',
+          transform: checked ? 'translateX(16px)' : 'translateX(0)',
         },
       }));
     }
@@ -1046,6 +1055,7 @@ window.__ModuleLoader__.load({
         settingsView: () => ({ ...shared }),
         setShared,
         SettingsPanel,
+        Switch,
         DEFAULTS_FOR_PANEL,
       }),
       apply(ctx) {
