@@ -651,7 +651,14 @@ window.__ModuleLoader__.load({
         padding: '12px',
         borderRadius: 'var(--dsw-radius-lg, 12px)',
         border: '1px solid var(--dsw-alias-border-l1)',
-        background: 'var(--dsw-specific-menu, #fff)',
+        // --dsw-specific-menu is a translucent material (#303136a3 in dark).
+        // Official menus pair it with a backdrop blur; using it bare lets the
+        // conversation text show through once a narrow window puts the panel
+        // over content. Flatten it onto an opaque layer instead, so the panel
+        // keeps the theme's menu tint but reads as a solid surface at any size.
+        backgroundColor: 'var(--dsw-alias-bg-layer-2, #2c2c2e)',
+        backgroundImage: 'linear-gradient(var(--dsw-specific-menu, transparent), var(--dsw-specific-menu, transparent))',
+        isolation: 'isolate',
         boxShadow: 'var(--dsw-elevation-prominent)',
         color: 'var(--dsw-alias-label-secondary)',
         fontSize: '12px',
