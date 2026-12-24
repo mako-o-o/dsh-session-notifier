@@ -392,6 +392,30 @@ window.__ModuleLoader__.load({
       }
     }
 
+    /**
+     * Windows caps a notification tag at 64 UTF-16 code units; Electron rejects
+     * anything longer and the toast never appears. Session ids are 44 chars
+     * (`session-<uuid>`), so the old `dsh-session-notifier:<id>:<class>` tag was
+     * ~70 and silently dropped while the short test tag kept working. Keep the
+     * readable form when it fits and fall back to a compact deterministic hash
+     * otherwise; the blocking/info split still yields distinct tags.
+     */
+    function notificationTag(sessionId, blocking) {
+      const suffix = blocking ? 'b' : 'i';
+      const full = `dn:${sessionId}:${suffix}`;
+      if (full.length <= 64) return full;
+      // Two independent FNV-1a passes over UTF-16 units give a stable 64-bit
+      // hex key; no crypto dependency and identical for every call.
+      let h1 = 0x811c9dc5;
+      let h2 = 0x01000193;
+      for (let i = 0; i < sessionId.length; i++) {
+        const unit = sessionId.charCodeAt(i);
+        h1 = Math.imul(h1 ^ unit, 0x01000193) >>> 0;
+        h2 = Math.imul(h2 ^ unit, 0x01000193) >>> 0;
+      }
+      return `dn:${h1.toString(16).padStart(8, '0')}${h2.toString(16).padStart(8, '0')}:${suffix}`;
+    }
+
     /** Raise the actual system notification, with replacement rules applied. */
     function deliver(notice) {
       if (typeof Notification === 'undefined') return false;
@@ -431,7 +455,7 @@ window.__ModuleLoader__.load({
         silent: true,
         requireInteraction: blocking,
       };
-      if (tagSupported()) options.tag = `dsh-session-notifier:${sessionId}:${blocking ? 'blocking' : 'info'}`;
+      if (tagSupported()) options.tag = notificationTag(sessionId, blocking);
 
       let notification;
       try {
