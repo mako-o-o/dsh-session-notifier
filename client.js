@@ -393,17 +393,34 @@ window.__ModuleLoader__.load({
     }
 
     /**
-     * Windows caps a notification tag at 64 UTF-16 code units; Electron rejects
-     * anything longer and the toast never appears. Session ids are 44 chars
-     * (`session-<uuid>`), so the old `dsh-session-notifier:<id>:<class>` tag was
-     * ~70 and silently dropped while the short test tag kept working. Keep the
-     * readable form when it fits and fall back to a compact deterministic hash
-     * otherwise; the blocking/info split still yields distinct tags.
+     * Windows caps the native notification id at 64 UTF-16 code units, and
+     * Chromium does not pass the bare tag: it sends `n#<origin>#<tag>`. The
+     * Desktop origin `dsh-app://app` plus that envelope already costs 16 chars
+     * (budget 48), so a tag that fits 64 on paper can still be rejected. Our
+     * first shortening used `dn:<44-char sessionId>:i` = 49 chars, exactly one
+     * over the Desktop budget, and the toast stayed invisible.
+     *
+     * Keep a readable form when it fits the origin-aware budget, and fall back
+     * to a compact deterministic hash otherwise. Blocking and informational
+     * notices keep distinct tags so replacement still works.
      */
+    function notificationTagBudget() {
+      const envelope = (() => {
+        try {
+          if (typeof location !== 'undefined' && location && location.origin) {
+            return `n#${location.origin}#`.length;
+          }
+        } catch { /* ignore */ }
+        return 16; // n#dsh-app://app# — the DSH Desktop envelope
+      })();
+      return Math.max(8, 64 - envelope);
+    }
+
     function notificationTag(sessionId, blocking) {
+      const budget = notificationTagBudget();
       const suffix = blocking ? 'b' : 'i';
-      const full = `dn:${sessionId}:${suffix}`;
-      if (full.length <= 64) return full;
+      const full = `d:${sessionId}:${suffix}`;
+      if (full.length <= budget) return full;
       // Two independent FNV-1a passes over UTF-16 units give a stable 64-bit
       // hex key; no crypto dependency and identical for every call.
       let h1 = 0x811c9dc5;
@@ -413,7 +430,7 @@ window.__ModuleLoader__.load({
         h1 = Math.imul(h1 ^ unit, 0x01000193) >>> 0;
         h2 = Math.imul(h2 ^ unit, 0x01000193) >>> 0;
       }
-      return `dn:${h1.toString(16).padStart(8, '0')}${h2.toString(16).padStart(8, '0')}:${suffix}`;
+      return `d:${h1.toString(16).padStart(8, '0')}${h2.toString(16).padStart(8, '0')}:${suffix}`;
     }
 
     /** Raise the actual system notification, with replacement rules applied. */
