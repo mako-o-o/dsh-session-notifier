@@ -1027,6 +1027,35 @@ window.__ModuleLoader__.load({
       ]);
     }
 
+    /**
+     * Header bell drawn in the host's line-icon language (24 grid, 1.8 stroke,
+     * round caps) instead of the platform's colourful bell emoji. `currentColor`
+     * follows the header's secondary/primary label colour in both themes. When
+     * armed, a small ripple at the upper right says "ringing"; the muted state
+     * keeps the same silhouette with a slash through it instead.
+     */
+    function BellIcon({ muted = false }) {
+      return h('svg', {
+        viewBox: '0 0 24 24',
+        width: 16,
+        height: 16,
+        fill: 'none',
+        stroke: 'currentColor',
+        strokeWidth: 1.8,
+        strokeLinecap: 'round',
+        strokeLinejoin: 'round',
+        'aria-hidden': 'true',
+        focusable: 'false',
+        style: { display: 'block' },
+      }, [
+        h('path', { key: 'bell', d: 'M10.268 21a2 2 0 0 0 3.464 0' }),
+        h('path', { key: 'body', d: 'M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326' }),
+        muted
+          ? h('path', { key: 'mute', d: 'M4 4l16 16', strokeWidth: 1.6 })
+          : h('path', { key: 'ring', d: 'M19.6 3.7c1.05.95 1.7 2.2 1.85 3.55' }),
+      ]);
+    }
+
     function NotifierButton() {
       const [open, setOpen] = React.useState(false);
       const [state, setState] = React.useState({ ...shared });
@@ -1078,7 +1107,7 @@ window.__ModuleLoader__.load({
               color: 'var(--dsw-alias-label-primary)',
             } : {}),
           },
-        }, h('span', { 'aria-hidden': 'true', style: { fontSize: '15px', lineHeight: 1 } }, armed ? '🔔' : '🔕')),
+        }, h(BellIcon, { muted: !armed })),
         open ? h(SettingsPanel, { key: 'panel', onClose: () => setOpen(false) }) : null,
       ]);
     }
